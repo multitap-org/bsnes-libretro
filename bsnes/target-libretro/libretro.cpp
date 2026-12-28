@@ -1,5 +1,6 @@
 #include <cassert>
 #include "libretro.h"
+#include "libretro_extensions.h"
 #include "libretro_core_options.h"
 #include <emulator/emulator.hpp>
 #include <sfc/interface/interface.hpp>
@@ -25,6 +26,9 @@ static uint16_t audio_buffer_index = 0;
 static uint16_t audio_buffer_max = AUDIOBUFSIZE;
 
 static int run_ahead_frames = 0;
+// Multitap: run-ahead driven by the frontend (libretro_extensions.h) instead of
+// the "Internal Run-Ahead" core option, which is gone in this build.
+static bool frontend_run_ahead = false;
 
 void audio_queue(int16_t left, int16_t right)
 {
@@ -403,7 +407,7 @@ static void update_variables(void)
 	var.key = "bsnes_run_ahead_frames";
 	var.value = NULL;
 
-	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var))
+	if (!frontend_run_ahead && environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var))
 	{
 		if (strcmp(var.value, "OFF") == 0)
 			run_ahead_frames = 0;
@@ -738,6 +742,9 @@ void retro_init()
 	// frame from power-on, as run-ahead does, keeps games from ever booting
 	uint64_t quirks = RETRO_SERIALIZATION_QUIRK_INCOMPLETE;
 	environ_cb(RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS, &quirks);
+
+	unsigned most = 4;
+	frontend_run_ahead = environ_cb(RETRO_ENVIRONMENT_EXT_SET_RUN_AHEAD, &most);
 }
 
 void retro_deinit()
@@ -829,6 +836,12 @@ void retro_run()
 
 	bool is_fast_forwarding = false;
 	environ_cb(RETRO_ENVIRONMENT_GET_FASTFORWARDING, &is_fast_forwarding);
+	if (frontend_run_ahead)
+	{
+		unsigned frames = 0;
+		environ_cb(RETRO_ENVIRONMENT_EXT_GET_RUN_AHEAD, &frames);
+		run_ahead_frames = (int)frames;
+	}
 	if (is_fast_forwarding || run_ahead_frames == 0)
 		emulator->run();
 	else

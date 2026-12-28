@@ -395,23 +395,6 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "ON"
    },
    {
-      "bsnes_run_ahead_frames",
-      "Internal Run-Ahead",
-      NULL,
-      "Simulate the system ahead of time and roll back to reduce input latency. Has very high system requirements.",
-      NULL,
-      "hack",
-      {
-         { "OFF", "disabled" },
-         { "1",   "1 frame"  },
-         { "2",   "2 frames" },
-         { "3",   "3 frames" },
-         { "4",   "4 frames" },
-         { NULL, NULL },
-      },
-      "OFF"
-   },
-   {
       "bsnes_coprocessor_delayed_sync",
       "Coprocessors - Fast Mode",
       NULL,
